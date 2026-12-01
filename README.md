@@ -1,6 +1,6 @@
 # Data Warehouse & Dashboard Pendidikan Jawa Timur 2025
 
-Proyek Data Mining (Datmin) yang mengintegrasikan tiga sumber data (IPM, rata-rata lama sekolah, serta jumlah sekolah/guru/murid) untuk 38 kabupaten/kota di Jawa Timur. Hasil akhirnya adalah dashboard Streamlit.
+Proyek Data Mining (Datmin) yang mengintegrasikan tiga sumber data (IPM, rata-rata lama sekolah, serta jumlah sekolah/guru/murid) untuk 38 kabupaten/kota di Jawa Timur. Hasil akhirnya adalah dashboard Streamlit..
 
 ## Arsitektur
 
