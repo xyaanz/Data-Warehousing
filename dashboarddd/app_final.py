@@ -312,8 +312,58 @@ with tabs[2]:
 
     bar_rank(ws,ind,"ranking_sosial")
 
-    st.subheader("Hubungan pendidikan dan kemiskinan")
-    scatter(ws,"kemiskinan_pct","rls_15plus")
+    st.subheader("Analisis korelasi antarindikator")
+
+    pilihan_korelasi = [
+        "ipm",
+        "rls_15plus",
+        "rls_25plus",
+        "hls",
+        "kemiskinan_pct",
+        "penduduk_miskin_ribu",
+        "garis_kemiskinan",
+        "sekolah",
+        "guru",
+        "murid",
+        "rasio"
+    ]
+
+    pilihan_y = [
+        i for i in pilihan_korelasi if i != ind
+    ]
+
+    default_y = (
+        "rls_15plus"
+        if ind == "kemiskinan_pct"
+        else "kemiskinan_pct"
+    )
+
+    c1, c2 = st.columns(2)
+
+    with c1:
+        st.caption("Variabel X — indikator terpilih")
+        st.info(LABEL[ind])
+
+    with c2:
+        pembanding = st.selectbox(
+            "Variabel Y — indikator pembanding",
+            pilihan_y,
+            index=pilihan_y.index(default_y),
+            format_func=lambda x: LABEL[x],
+            key=f"korelasi_{ind}"
+        )
+
+    data_korelasi = gabung.dropna(
+        subset=[ind, pembanding]
+    )
+
+    scatter(data_korelasi, ind, pembanding)
+
+    st.caption(
+        "Korelasi mengikuti filter wilayah. "
+        "Indikator pendidikan mengikuti filter jenjang."
+    )
+
 
     st.caption(
         "Kemiskinan diukur pada Maret 2025. "
