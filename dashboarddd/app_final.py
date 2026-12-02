@@ -5,6 +5,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 from data_access import load_data
+from filters import filter_data, select_ranking
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -46,7 +47,7 @@ def ranking(df, kolom):
     )
     fig.update_yaxes(
         categoryorder="array",
-        categoryarray=df.kabupaten_kota.tolist(),
+        categoryarray=df.kabupaten_kota.tolist()[::-1],
         title=None
     )
     fig.update_layout(legend_title="Jenis wilayah")
@@ -103,17 +104,32 @@ jenis = st.sidebar.multiselect(
 
 opt = sorted(w[w.jenis_wilayah.isin(jenis)].kabupaten_kota.tolist())
 
-sel = st.sidebar.multiselect("Wilayah", opt)
+
+if "wilayah_filter" in st.session_state:
+    st.session_state["wilayah_filter"] = [
+        x for x in st.session_state["wilayah_filter"]
+        if x in opt
+    ]
+
+sel = st.sidebar.multiselect(
+    "Wilayah", opt,
+    key="wilayah_filter",
+    help="Kosongkan untuk menampilkan semua wilayah."
+)
 
 level = st.sidebar.multiselect(
     "Jenjang pendidikan", JENJANG, default=JENJANG
 )
 
-ws = w[w.kabupaten_kota.isin(sel or opt)].copy()
-ps = p[
-    p.kabupaten_kota.isin(ws.kabupaten_kota)
-    & p.jenjang.isin(level)
-].copy()
+ws, ps = filter_data(w, p, jenis, sel, level)
+
+st.sidebar.caption(
+    f"Cakupan: {len(ws)} wilayah | {len(level)} jenjang"
+)
+
+st.sidebar.caption(
+    "Filter jenjang hanya memengaruhi indikator pendidikan."
+)
 
 if ws.empty or ps.empty:
     st.warning("Pilih minimal satu wilayah dan satu jenjang.")
@@ -144,12 +160,8 @@ cakupan = st.sidebar.selectbox(
 )
 
 def bar_rank(df, ind, key):
-    df = df.sort_values(ind)
 
-    if cakupan == "10 tertinggi":
-        df = df.tail(10)
-    elif cakupan == "10 terendah":
-        df = df.head(10)
+    df = select_ranking(df, ind, cakupan)
 
     fig = px.bar(
         df, x=ind, y="kabupaten_kota",
@@ -164,7 +176,7 @@ def bar_rank(df, ind, key):
 
     fig.update_yaxes(
         categoryorder="array",
-        categoryarray=df.kabupaten_kota.tolist(),
+        categoryarray=df.kabupaten_kota.tolist()[::-1],
         title=None
     )
 
