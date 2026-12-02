@@ -1,0 +1,16 @@
+.streamlit/secrets.toml
+**/.streamlit/secrets.toml
+__pycache__/
+*.pyc
+*.duckdb.wal
+*.building.duckdb
+*.building.duckdb.wal
+.env
+.venv/
+.ipynb_checkpoints/
+
+*.zip
+*.ducklake
+*.ducklake.wal
+*.ducklake.files/
+*.log
