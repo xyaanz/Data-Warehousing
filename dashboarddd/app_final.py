@@ -5,6 +5,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 from data_access import load_data
+from olap import olap_data
 from filters import filter_data, select_ranking
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -319,81 +320,104 @@ with tabs[2]:
         "Korelasi tidak membuktikan sebab-akibat."
     )
 
+
 with tabs[3]:
-    st.caption(
-        "Gunakan filter untuk Slice dan Dice."
+
+    st.caption("Filter wilayah dan jenjang mendukung Slice dan Dice.")
+
+    indikator = st.selectbox(
+        "Indikator OLAP",
+        ["murid", "guru", "sekolah"],
+        format_func=lambda x: LABEL[x]
     )
 
     operasi = st.radio(
         "Eksplorasi data",
-        ["Roll-up","Cube","Drill-down"],
+        ["Roll-up", "Cube", "Drill-down", "Pivot"],
         horizontal=True
     )
 
-    with duckdb.connect() as con:
-        con.register("p",ps)
+    roll, cube, pivot = olap_data(ps, indikator)
 
-        roll = con.sql("""
-            SELECT jenjang, SUM(murid) AS murid
-            FROM p GROUP BY ROLLUP(jenjang)
-        """).df()
-
-        cube = con.sql("""
-            SELECT jenis_wilayah,jenjang,
-                   SUM(murid) AS murid
-            FROM p GROUP BY CUBE(jenis_wilayah,jenjang)
-        """).df()
+    st.metric(
+        "Total " + LABEL[indikator],
+        fmt(ps[indikator].sum())
+    )
 
     if operasi == "Roll-up":
+
         st.plotly_chart(px.bar(
-            roll.dropna(),
-            x="jenjang",y="murid",
+            roll[roll.jenjang != "TOTAL"],
+            x="jenjang", y="nilai",
             text_auto=".3s",
-            category_orders={"jenjang":JENJANG},
-            labels=LABEL,
-            title="Total murid per jenjang"
-        ),key="rollup")
+            category_orders={"jenjang": JENJANG},
+            labels={"nilai": LABEL[indikator]},
+            title="Agregasi berdasarkan jenjang"
+        ), key="rollup")
+
+        hasil = roll
 
     elif operasi == "Cube":
+
+        detail = cube[
+            (cube.jenjang != "TOTAL")
+            & (cube.jenis_wilayah != "TOTAL")
+        ]
+
         st.plotly_chart(px.bar(
-            cube.dropna(),
-            x="jenjang",y="murid",
+            detail,
+            x="jenjang", y="nilai",
             color="jenis_wilayah",
             color_discrete_map=WARNA,
             barmode="stack",
-            category_orders={"jenjang":JENJANG},
-            labels=LABEL,
-            title="Distribusi murid menurut wilayah dan jenjang"
-        ),key="cube")
+            category_orders={"jenjang": JENJANG},
+            labels={"nilai": LABEL[indikator]},
+            title="Agregasi multidimensional"
+        ), key="cube")
 
-    else:
+        hasil = cube
+
+    elif operasi == "Drill-down":
+
         wilayah = st.selectbox(
             "Pilih wilayah",
             sorted(ws.kabupaten_kota)
         )
 
-        detail = ps[ps.kabupaten_kota.eq(wilayah)]
+        hasil = ps[ps.kabupaten_kota.eq(wilayah)]
 
         st.plotly_chart(px.bar(
-            detail,x="jenjang",y="murid",
+            hasil,
+            x="jenjang", y=indikator,
             text_auto=True,
-            category_orders={"jenjang":JENJANG},
+            category_orders={"jenjang": JENJANG},
             labels=LABEL,
-            title=f"Jumlah murid di {wilayah}"
-        ),key="drilldown")
+            title=f"Rincian pendidikan di {wilayah}"
+        ), key="drilldown")
+
+    else:
+
+        st.plotly_chart(px.imshow(
+            pivot,
+            aspect="auto",
+            color_continuous_scale="Blues",
+            labels={"color": LABEL[indikator]},
+            title="Perbandingan wilayah dan jenjang",
+            height=max(350, len(pivot)*23)
+        ), key="pivot")
+
+        hasil = pivot.reset_index()
 
     with st.expander("Detail hasil OLAP"):
-        st.write("Roll-up")
-        st.dataframe(roll)
-        st.write("Cube")
-        st.dataframe(cube)
-        st.write("Pivot")
-        st.dataframe(ps.pivot(
-            index="kabupaten_kota",
-            columns="jenjang",values="murid"
-        ).reindex(columns=[
-            j for j in JENJANG if j in level
-        ]))
+        st.dataframe(hasil)
+
+    st.download_button(
+        "Unduh hasil OLAP",
+        hasil.to_csv(index=False),
+        f"olap_{operasi.lower()}_{indikator}.csv",
+        "text/csv"
+    )
+
 
 with st.expander("Sumber data, metodologi dan unduhan"):
     st.write(
