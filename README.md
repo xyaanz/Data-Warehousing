@@ -106,7 +106,16 @@ Warehouse, OLAP, dan notebook telah diuji ulang.
 
 ## Dashboard
 
-Dashboard V3 sedang difinalisasi secara terpisah.
+Dashboard V3 memiliki empat menu utama:
+Ringkasan, Pendidikan, Sosial dan Kemiskinan, serta OLAP.
+
+    pip install -r dashboarddd/requirements.txt
+    streamlit run dashboarddd/app_final.py
+
+Pengujian interaksi dashboard: 23/23 lulus.
+
+Panduan lengkap: [Dashboard Guide](docs/DASHBOARD_GUIDE.md).
+
 
 ## Keterbatasan
 
