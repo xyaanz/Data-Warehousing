@@ -1,74 +1,127 @@
-# Data Warehouse & Dashboard Pendidikan Jawa Timur 2025
+# Data Warehouse Jawa Timur 2025
 
-Proyek Data Mining (Datmin) yang mengintegrasikan tiga sumber data (IPM, rata-rata lama sekolah, serta jumlah sekolah/guru/murid) untuk 38 kabupaten/kota di Jawa Timur. Hasil akhirnya adalah dashboard Streamlit..
+Proyek UAS Data Mining A
+Program Studi Sains Data, UPN Veteran Jawa Timur.
 
-## Arsitektur
+## Deskripsi
 
-```
-Excel -> pandas -> DuckDB (raw -> dw, star schema) -> DuckLake -> MotherDuck -> Streamlit
-```
+Integrasi data pendidikan dan sosial-ekonomi
+38 kabupaten/kota menggunakan DuckDB, DuckLake,
+MotherDuck, SQL OLAP, dan Streamlit.
 
-| Komponen | Peran |
+## Perbandingan Pengembangan
+
+| Aspek | Awal | V3 |
+|---|---|---|
+| Indikator | 5 | 10 |
+| File sumber | 3 | 8 |
+| Tabel dimensi | 2 | 3 |
+| Tabel fakta | 1 | 2 |
+| Schema | Star Schema | Fact Constellation |
+| ETL | Notebook | Script otomatis |
+
+## Dataset
+
+1. Jumlah sekolah
+2. Jumlah guru
+3. Jumlah murid
+4. Indeks Pembangunan Manusia
+5. Rata-rata Lama Sekolah usia 15+
+6. Rata-rata Lama Sekolah usia 25+
+7. Harapan Lama Sekolah
+8. Persentase penduduk miskin
+9. Jumlah penduduk miskin
+10. Garis kemiskinan
+
+## Dimensional Modeling
+
+| Tabel | Jumlah baris |
+|---|---:|
+| dim_wilayah | 38 |
+| dim_tahun | 1 |
+| dim_jenjang | 3 |
+| fact_pendidikan | 114 |
+| fact_sosial | 38 |
+
+Grain pendidikan: wilayah, tahun, dan jenjang.
+Grain sosial: wilayah dan tahun.
+
+## Instalasi
+
+    git clone https://github.com/xyaanz/Data-Warehousing.git
+    cd Data-Warehousing
+    pip install duckdb pandas openpyxl pyarrow
+
+## Menjalankan ETL
+
+    python warehouse/build_warehouse_v3.py
+
+## Notebook
+
+Buka DataWarehouse_DatminA.ipynb melalui Google
+Colab atau Jupyter Notebook dan jalankan seluruh cell.
+
+## OLAP
+
+- Slice
+- Dice
+- Drill-down
+- Roll-up
+- Cube
+- Pivot
+- Correlation Analysis
+
+## Integrasi Cloud
+
+    python warehouse/publish_cloud_v3.py
+
+Siapkan environment variable motherduck_token
+sebelum menjalankan publikasi cloud.
+
+Publikasi bersifat opsional dan mengganti tabel
+tujuan pada database jatim_dw_v3.
+
+Jangan menyimpan token dalam source code.
+
+## Hasil Pengujian
+
+| Pengujian | Hasil |
 |---|---|
-| pandas, openpyxl | Membaca dan membersihkan file Excel |
-| DuckDB | Skema `raw` dan `dw` (dimensi + fakta), view, dan query |
-| DuckLake | Lapisan lakehouse (Parquet + katalog metadata) |
-| MotherDuck | DuckDB di cloud, sumber data dashboard |
-| Streamlit, Plotly | Tampilan dashboard |
+| Integritas warehouse | 18/18 lulus |
+| DuckLake | 5/5 lulus |
+| MotherDuck | 5/5 lulus |
+| Analytical views | 2/2 lulus |
+| SQL OLAP | 7/7 lulus |
+| Notebook V3 | Lulus |
 
-## Struktur repositori
+Pengujian cloud dilakukan sebelum restore runtime.
+Warehouse, OLAP, dan notebook telah diuji ulang.
 
-```
-dashboard/                       Aplikasi Streamlit (app.py, requirements.txt, data cadangan)
-raw_data/                        Tiga file Excel sumber
-duckdb_raw/                      Tiga database DuckDB hasil konversi data mentah
-DataWarehouse_DatminA.ipynb      Notebook ETL: raw -> DuckDB -> DuckLake -> MotherDuck
-```
+## Ringkasan Hasil
 
-## Menjalankan dashboard
+- Sekolah: 25.521
+- Guru: 294.886
+- Murid: 4.282.023
+- Rasio murid per guru: 14,52
 
-Butuh Python 3.10 atau lebih baru.
+## Dashboard
 
-```bash
-git clone https://github.com/xyaanz/Data-Warehousing.git
-cd Data-Warehousing/dashboard
+Dashboard V3 sedang difinalisasi secara terpisah.
 
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+## Keterbatasan
 
-pip install -r requirements.txt
-streamlit run app.py
-```
+- Analisis menggunakan satu tahun referensi.
+- Kemiskinan menggunakan periode Maret 2025.
+- Verifikasi primer HLS belum sepenuhnya selesai.
+- Periode asli dataset pendidikan belum terkonfirmasi.
+- Benchmarking performa belum dilakukan.
+- Validasi internal tidak menjamin validitas sumber.
+- Korelasi tidak membuktikan sebab-akibat.
 
-Tanpa token MotherDuck, dashboard otomatis memakai `dashboard/data/indikator_jatim.csv`. Sidebar menampilkan **Sumber data: CSV lokal**.
+## Referensi
 
-Untuk memakai MotherDuck, salin `dashboard/.streamlit/secrets.toml.example` menjadi `dashboard/.streamlit/secrets.toml`, lalu isi `MOTHERDUCK_TOKEN` dengan token milik sendiri. Klien DuckDB harus versi 1.4.1 atau lebih baru.
-
-## Deploy ke Streamlit Community Cloud
-
-1. Buka https://share.streamlit.io lalu login dengan akun GitHub.
-2. Pilih **Create app** dan pilih repositori ini (repositori harus public).
-3. Isi **Main file path** dengan `dashboard/app.py`.
-4. Di **Advanced settings, Secrets**, isi:
-   ```toml
-   MOTHERDUCK_TOKEN = "token_anda"
-   ```
-5. Klik **Deploy**.
-
-## Menjalankan ulang pipeline data
-
-1. Buka `DataWarehouse_DatminA.ipynb` di Google Colab.
-2. Unggah tiga file dari `raw_data/` ke folder `/content`.
-3. Simpan token MotherDuck di Colab Secrets dengan nama `MOTHERDUCK_TOKEN`.
-4. Jalankan semua sel dari atas. Jika versi DuckDB yang tercetak di bawah 1.4.1, pilih Runtime, Restart session, lalu jalankan ulang.
-
-## Sumber data
-
-- IPM 2025 per kabupaten/kota: **[isi sumber resmi dan tanggal akses]**
-- Rata-rata lama sekolah 2025: **[isi sumber resmi dan tanggal akses]**
-- Jumlah sekolah, guru, dan murid (SD, SMP, SMA): **[isi sumber resmi dan tanggal akses]**
-
-## Catatan
-
-- Jangan pernah meng-commit token. File `secrets.toml` sudah masuk `.gitignore`.
-- Korelasi IPM dan rata-rata lama sekolah tinggi sebagian karena rata-rata lama sekolah adalah komponen penyusun IPM, sehingga tidak boleh ditafsirkan sebagai hubungan sebab-akibat.
+- BPS Jawa Timur: https://jatim.bps.go.id/
+- DuckDB: https://duckdb.org/docs/
+- DuckLake: https://ducklake.select/
+- MotherDuck: https://motherduck.com/docs/
+- Streamlit: https://docs.streamlit.io/
